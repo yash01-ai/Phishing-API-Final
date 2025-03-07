@@ -1,0 +1,2 @@
+echo "*.csv" >> .gitignore
+echo "datasets/" >> .gitignore
