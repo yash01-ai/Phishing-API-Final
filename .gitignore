@@ -1,2 +1,19 @@
-echo "*.csv" >> .gitignore
-echo "datasets/" >> .gitignore
+# Datasets (raw + processed) — not tracked; regenerate via scripts/Preprocessing.py
+*.csv
+datasets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# OS / editor cruft
+.DS_Store
+.idea/
+.vscode/

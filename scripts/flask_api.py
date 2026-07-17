@@ -1,14 +1,17 @@
 import os
 import joblib
-import pandas as pd
+from pathlib import Path
 from flask import Flask, request, jsonify
 from datetime import datetime
 
-# Define paths
-base_path = r"C:\Users\morey\OneDrive\Desktop\AI-Powered Phishing Detection and Prevention Platform"
-model_path = os.path.join(base_path, "model", "phishing_model.pkl")
-vectorizer_path = os.path.join(base_path, "model", "tfidf_vectorizer.pkl")
-log_file_path = os.path.join(base_path, "model", "api_log.txt")
+# Resolve paths relative to the repo root so the app runs on any machine
+base_path = Path(__file__).resolve().parent.parent
+model_path = base_path / "model" / "phishing_model.pkl"
+vectorizer_path = base_path / "model" / "tfidf_vectorizer.pkl"
+log_file_path = base_path / "model" / "api_log.txt"
+
+# Reject absurdly large inputs before vectorizing
+MAX_INPUT_CHARS = 20000
 
 # Ensure required files exist
 if not os.path.exists(model_path) or not os.path.exists(vectorizer_path):
@@ -42,6 +45,9 @@ def predict():
         if not input_text:
             return jsonify({"error": "No text provided"}), 400
 
+        if len(input_text) > MAX_INPUT_CHARS:
+            return jsonify({"error": f"Input too long (max {MAX_INPUT_CHARS} characters)"}), 400
+
         # Transform input using the vectorizer
         transformed_text = vectorizer.transform([input_text])
 
@@ -59,4 +65,7 @@ def predict():
 
 # Run Flask app
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    # Debug is off by default; enable locally with FLASK_DEBUG=1
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(debug=debug, host="0.0.0.0", port=port)

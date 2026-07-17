@@ -1,11 +1,14 @@
 import os
 import pandas as pd
 import re
+from pathlib import Path
 from sklearn.utils import shuffle
 
-# Define paths
-dataset_path = r"C:\Users\morey\OneDrive\Desktop\AI-Powered Phishing Detection and Prevention Platform\datasets"
-save_path = os.path.join(dataset_path, "processed_data.csv")
+# Resolve the datasets directory relative to the repo root.
+# Override with the DATASETS_DIR environment variable if your CSVs live elsewhere.
+base_path = Path(__file__).resolve().parent.parent
+dataset_path = Path(os.environ.get("DATASETS_DIR", base_path / "datasets"))
+save_path = dataset_path / "processed_data.csv"
 
 # List of datasets to process
 dataset_files = [

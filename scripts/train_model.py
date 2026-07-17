@@ -1,25 +1,27 @@
 import os
+import json
 import pandas as pd
 import joblib
+from pathlib import Path
 from datetime import datetime
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report
 
-# Define directory paths
-base_path = r"C:\Users\morey\OneDrive\Desktop\AI-Powered Phishing Detection and Prevention Platform"
-dataset_path = os.path.join(base_path, "datasets", "processed_data.csv")
-model_path = os.path.join(base_path, "model")
-research_path = os.path.join(base_path, "research")
-log_file_path = os.path.join(model_path, "training_log.txt")
+# Resolve paths relative to the repo root so training runs on any machine
+base_path = Path(__file__).resolve().parent.parent
+dataset_path = base_path / "datasets" / "processed_data.csv"
+model_path = base_path / "model"
+research_path = base_path / "research"
+log_file_path = model_path / "training_log.txt"
 
 # Ensure required directories exist
 os.makedirs(model_path, exist_ok=True)
 os.makedirs(research_path, exist_ok=True)
 
 # Load the processed dataset
-if not os.path.exists(dataset_path):
+if not dataset_path.exists():
     raise FileNotFoundError(f"[ERROR] Processed dataset not found at {dataset_path}")
 
 df = pd.read_csv(dataset_path)
@@ -50,13 +52,30 @@ y_pred = model.predict(X_test)
 # Evaluate Model
 accuracy = accuracy_score(y_test, y_pred)
 classification_rep = classification_report(y_test, y_pred, target_names=["Legitimate", "Phishing"])
+report_dict = classification_report(
+    y_test, y_pred, target_names=["Legitimate", "Phishing"], output_dict=True
+)
 
 # Save trained model & vectorizer
-model_file = os.path.join(model_path, "phishing_model.pkl")
-vectorizer_file = os.path.join(model_path, "tfidf_vectorizer.pkl")
+model_file = model_path / "phishing_model.pkl"
+vectorizer_file = model_path / "tfidf_vectorizer.pkl"
 
 joblib.dump(model, model_file)
 joblib.dump(vectorizer, vectorizer_file)
+
+# Save a machine-readable metrics summary for the README / downstream use
+metrics_file = model_path / "metrics.json"
+with open(metrics_file, "w") as f:
+    json.dump(
+        {
+            "trained_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "model": "RandomForestClassifier(n_estimators=100)",
+            "accuracy": round(accuracy, 4),
+            "report": report_dict,
+        },
+        f,
+        indent=2,
+    )
 
 # Log training details
 with open(log_file_path, "a") as log_file:
@@ -73,4 +92,5 @@ print(f"[SUCCESS] Model Trained!")
 print(f"Accuracy: {accuracy:.4f}")
 print(f"Model saved at: {model_file}")
 print(f"Vectorizer saved at: {vectorizer_file}")
+print(f"Metrics saved at: {metrics_file}")
 print(f"Training log saved at: {log_file_path}")
